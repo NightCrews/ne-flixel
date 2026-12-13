@@ -55,6 +55,11 @@ class FlxBar extends FlxSprite
 	public var percent(get, set):Float;
 
 	/**
+	 * The percent of the bar, rounded down to the nearest integer.
+	 */
+	public var floorPercent(get, never):Int;
+
+	/**
 	 * The current value - must always be between min and max
 	 */
 	@:isVar
@@ -86,6 +91,11 @@ class FlxBar extends FlxSprite
 	 * @since 4.1.0
 	 */
 	public var numDivisions(default, set):Int = 100;
+
+	/**
+	 * Whether the bar should be filled continuously or in discrete divisions.
+	 */
+	public var continuous:Bool = false;
 
 	/**
 	 * This function will be called when value will hit it's minimum
@@ -762,16 +772,18 @@ class FlxBar extends FlxSprite
 		var fraction:Float = (value - min) / range;
 		var percent:Float = fraction * _maxPercent;
 		var maxScale:Float = (_fillHorizontal) ? barWidth : barHeight;
-		var scaleInterval:Float = maxScale / numDivisions;
-		var interval:Float = Math.round(Std.int(fraction * maxScale / scaleInterval) * scaleInterval);
+		var interval:Float = continuous ? fraction * maxScale : {
+			var scaleInterval:Float = maxScale / numDivisions;
+			Math.round(Std.int(fraction * maxScale / scaleInterval) * scaleInterval);
+		}
 
 		if (_fillHorizontal)
 		{
-			_filledBarRect.width = Std.int(interval);
+			_filledBarRect.width = floorFunc(interval);
 		}
 		else
 		{
-			_filledBarRect.height = Std.int(interval);
+			_filledBarRect.height = floorFunc(interval);
 		}
 
 		if (percent > 0)
@@ -917,6 +929,33 @@ class FlxBar extends FlxSprite
 			LabelValuePair.weak("px/%", pxPerPercent),
 			LabelValuePair.weak("value", value)
 		]);
+	}
+
+	function get_floorPercent():Int
+	{
+		if (value > max)
+		{
+			return _maxPercent;
+		}
+
+		return Math.floor(((value - min) / range) * _maxPercent);
+	}
+
+	@:noCompletion public var unbounded(get, set):Bool;
+
+	@:noCompletion inline function get_unbounded():Bool
+	{
+		return continuous;
+	}
+
+	@:noCompletion inline function set_unbounded(value:Bool):Bool
+	{
+		return continuous = value;
+	}
+
+	inline function floorFunc(x:Float):Float
+	{
+		return continuous ? x : Std.int(x);
 	}
 
 	function get_percent():Float

@@ -10,6 +10,7 @@ import haxe.PosInfos;
  */
 class LogFrontEnd
 {
+	public static var onLogs:Dynamic->LogStyle->Bool->Void;
 	/**
 	 * Whether everything you trace() is being redirected into the log window.
 	 */
@@ -77,6 +78,9 @@ class LogFrontEnd
 		}
 		#end
 		
+		if (onLogs != null)
+			onLogs(data, style, fireOnce);
+
 		style.onLog.dispatch(data, pos);
 		
 		if (style.throwException)

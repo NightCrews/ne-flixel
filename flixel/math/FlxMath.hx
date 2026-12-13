@@ -563,6 +563,55 @@ class FlxMath
 	}
 
 	/**
+	 * Wraps a value within the range [0, max] (inclusive). CNE compatibility.
+	 */
+	public static inline function wrapMax(value:Int, max:Int):Int
+	{
+		var range:Int = max + 1;
+		value = value % range;
+		if (value < 0)
+			value += range;
+		return value;
+	}
+
+	/**
+	 * Approximates sin/cos at the same time. CNE compatibility.
+	 */
+	public static inline function fastSinCos(angle:Float):{sin:Float, cos:Float}
+	{
+		var n = angle * 0.3183098862;
+
+		if (n > 1)
+		{
+			n -= (Math.ceil(n) >> 1) << 1;
+		}
+		else if (n < -1)
+		{
+			n += (Math.ceil(-n) >> 1) << 1;
+		}
+
+		var sin:Float;
+		if (n > 0)
+		{
+			sin = n * (3.1 + n * (0.5 + n * (-7.2 + n * 3.6)));
+		}
+		else
+		{
+			sin = n * (3.1 - n * (0.5 + n * (7.2 + n * 3.6)));
+		}
+
+		var cos = Math.sqrt(1 - sin * sin);
+
+		var originalN = n * Math.PI;
+		if (originalN < -Math.PI * 0.5 || originalN > Math.PI * 0.5)
+		{
+			cos = -cos;
+		}
+
+		return {sin: sin, cos: cos};
+	}
+
+	/**
 	 * Returns the bigger argument.
 	 */
 	public static inline function maxInt(a:Int, b:Int):Int

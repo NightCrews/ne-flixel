@@ -553,6 +553,25 @@ class Interaction extends Window
 		#end
 	}
 
+	public function resetActiveTool():Void
+	{
+		if (activeTool != null)
+		{
+			// A tool is active. Enable cursor specific cursors
+			setToolsCursorVisibility(true);
+
+			activeTool.button.toggled = false;
+			activeTool.activate();
+			updateCustomCursors();
+		}
+		else
+		{
+			// No tool is active. Enable the system cursor
+			// so the user can click buttons, drag windows, etc.
+			setSystemCursorVisibility(true);
+		}
+	}
+
 	function setSystemCursorVisibility(status:Bool):Void
 	{
 		#if FLX_MOUSE

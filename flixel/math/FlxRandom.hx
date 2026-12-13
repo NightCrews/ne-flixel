@@ -303,6 +303,26 @@ class FlxRandom
 	 * @since  4.2.0
 	 */
 	@:generic
+	/**
+	 * Shuffles an array in place 'HowManyTimes' times.
+	 */
+	public function shuffleArray<T>(Objects:Array<T>, HowManyTimes:Int):Array<T>
+	{
+		HowManyTimes = Std.int(Math.max(HowManyTimes, 0));
+
+		for (i in 0...HowManyTimes)
+		{
+			var pick1:Int = int(0, Objects.length - 1);
+			var pick2:Int = int(0, Objects.length - 1);
+
+			var temp:Null<T> = Objects[pick1];
+			Objects[pick1] = Objects[pick2];
+			Objects[pick2] = temp;
+		}
+
+		return Objects;
+	}
+
 	public function shuffle<T>(array:Array<T>):Void
 	{
 		var maxValidIndex = array.length - 1;

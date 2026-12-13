@@ -126,17 +126,84 @@ class CameraFrontEnd
 	public function remove(Camera:FlxCamera, Destroy:Bool = true):Void
 	{
 		var index:Int = list.indexOf(Camera);
-		if (Camera != null && index != -1)
-		{
-			FlxG.game.removeChild(Camera.flashSprite);
-			list.splice(index, 1);
-			defaults.remove(Camera);
-		}
-		else
+		if (index == -1 || Camera == null)
 		{
 			FlxG.log.warn("FlxG.cameras.remove(): The camera you attempted to remove is not a part of the game.");
 			return;
 		}
+		removeAt(index, Destroy);
+	}
+
+	/**
+	 * Set the order of the cameras.
+	 *
+	 * @param   Order     The order of the cameras.
+	 * @param   Defaults  The default draw targets. (If null, the first camera will be used as default.)
+	 * @param   Destroy   Whether to destroy the removed cameras. Default value is false.
+	**/
+	public function setOrder(Order:Array<FlxCamera>, ?Defaults:Null<Array<FlxCamera>>, ?Destroy:Bool = false):Void
+	{
+		for (camera in list)
+		{
+			FlxG.game.removeChild(camera.flashSprite);
+
+			if (!Order.contains(camera))
+			{
+				if (Destroy)
+					camera.destroy();
+				cameraRemoved.dispatch(camera);
+			}
+		}
+		var oldList = this.list.copy();
+		this.list.splice(0, this.list.length); // clear but keep references
+		this.defaults.splice(0, this.defaults.length);
+
+		for (i => camera in Order)
+		{
+			if (camera == null)
+			{
+				FlxG.log.warn('FlxG.cameras.setOrder(): Camera at index $i is null.');
+				continue;
+			}
+			FlxG.game.addChildAt(camera.flashSprite, FlxG.game.getChildIndex(FlxG.game._inputContainer));
+			camera.ID = list.length;
+			list.push(camera);
+			if (!oldList.contains(camera))
+				cameraAdded.dispatch(camera);
+		}
+
+		if (Defaults == null && list.length > 0)
+			Defaults = [list[0]];
+
+		if (Defaults != null)
+			for (camera in Defaults)
+			{
+				if (camera == null)
+					continue;
+				if (list.contains(camera))
+					this.defaults.push(camera);
+			}
+	}
+
+	/**
+	 * Remove a camera from the game.
+	 *
+	 * @param   Index     The index of the camera you want to remove.
+	 * @param   Destroy   Whether to call destroy() on the camera, default value is true.
+	 */
+	public function removeAt(Index:Int, Destroy:Bool = true):Void
+	{
+		if (Index < 0 || Index >= list.length)
+		{
+			FlxG.log.warn("FlxG.cameras.removeAt(): The camera you attempted to remove is not a part of the game.");
+			return;
+		}
+
+		var camera = list[Index];
+
+		FlxG.game.removeChild(camera.flashSprite);
+		list.splice(Index, 1);
+		defaults.remove(camera);
 
 		if (FlxG.renderTile)
 		{
@@ -147,9 +214,31 @@ class CameraFrontEnd
 		}
 
 		if (Destroy)
-			Camera.destroy();
+			camera.destroy();
 
-		cameraRemoved.dispatch(Camera);
+		cameraRemoved.dispatch(camera);
+	}
+
+	/**
+	 * Returns the index of the specified camera in the list.
+	 *
+	 * @param   Camera    The camera you want to find the index of.
+	 * @return  The index of the camera in the list.
+	**/
+	public inline function indexOf(Camera:FlxCamera):Int
+	{
+		return list.indexOf(Camera);
+	}
+
+	/**
+	 * Returns true if the specified camera is in the list.
+	 *
+	 * @param   Camera    The camera you want to check for.
+	 * @return  True if the camera is in the list.
+	**/
+	public inline function contains(Camera:FlxCamera):Bool
+	{
+		return list.contains(Camera);
 	}
 	
 	/**

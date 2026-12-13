@@ -186,6 +186,17 @@ class FlxCollision
 	 * @param   adjustWorldBounds  Adjust the FlxG.worldBounds based on the wall (true) or leave alone (false)
 	 * @return  FlxGroup The 4 FlxTileblocks that are created are placed into this FlxGroup which should be added to your State
 	 */
+	/**
+	 * Checks if a point is inside a sprite's pixels.
+	 */
+	public static function pixelPerfectPointCheck(worldX:Int, worldY:Int, target:FlxSprite, alphaTolerance = 1):Bool
+	{
+		if (FlxG.renderTile)
+			target.drawFrame();
+
+		return target.pixelsOverlapPoint(FlxPoint.weak(worldX, worldY), alphaTolerance);
+	}
+
 	public static function createCameraWall(camera:FlxCamera, placeOutside = true, thickness:Int, adjustWorldBounds = false):FlxGroup
 	{
 		var left:FlxTileblock = null;

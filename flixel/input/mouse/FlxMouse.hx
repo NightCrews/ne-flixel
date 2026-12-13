@@ -13,6 +13,8 @@ import flixel.FlxG;
 import flixel.input.IFlxInputManager;
 import flixel.input.FlxInput.FlxInputState;
 import flixel.input.mouse.FlxMouseButton.FlxMouseButtonID;
+import flixel.input.FlxFlick;
+import flixel.math.FlxPoint;
 import flixel.system.FlxAssets;
 import flixel.system.replay.MouseRecord;
 import flixel.util.FlxDestroyUtil;
@@ -75,6 +77,26 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	public var justMoved(get, never):Bool;
 
 	/**
+	 * Check to see if mouse has just been moved upwards.
+	 */
+	public var justMovedUp(get, never):Bool;
+
+	/**
+	 * Check to see if mouse has just been moved downwards.
+	 */
+	public var justMovedDown(get, never):Bool;
+
+	/**
+	 * Check to see if mouse has just been moved leftwards.
+	 */
+	public var justMovedLeft(get, never):Bool;
+
+	/**
+	 * Check to see if mouse has just been moved rightwards.
+	 */
+	public var justMovedRight(get, never):Bool;
+
+	/**
 	 * Distance in pixels the mouse has moved since the last frame in the X direction.
 	 */
 	public var deltaX(get, never):Int;
@@ -107,6 +129,28 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	 * @since 5.9.0
 	 */
 	public var deltaViewY(get, never):Int;
+
+	/**
+	 * Time in ticks that had passed since of last press
+	 */
+	public var ticksDeltaSincePress(get, never):Float;
+
+	/**
+	 * The speed of this mouse, always updates.
+	 */
+	public var velocity(default, null):FlxPoint = FlxPoint.get();
+
+	/**
+	 * The threshold to surpass for a movement check to be returned as true.
+	 */
+	public var swipeThreshold(default, null):FlxPoint = FlxPoint.get(100, 100);
+
+	/**
+	 * The FlxFlick class responsible for managing flicks.
+	 */
+	#if FLX_POINTER_INPUT
+	public var flickManager(default, null):FlxFlick = new FlxFlick();
+	#end
 
 	/**
 	 * Check to see if the left mouse button is currently pressed.
@@ -233,6 +277,12 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	var _prevY:Int = 0;
 	var _prevViewX:Int = 0;
 	var _prevViewY:Int = 0;
+
+	var _startX:Float = 0;
+	var _startY:Float = 0;
+
+	var _swipeDeltaX(get, never):Float;
+	var _swipeDeltaY(get, never):Float;
 	@:deprecated("_prevScreenX is deprecated, use _prevViewX, instead")
 	var _prevScreenX(get, never):Int;
 	@:deprecated("_prevScreenY is deprecated, use _prevViewY, instead")
@@ -458,6 +508,13 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 
 		_cursorBitmapData = FlxDestroyUtil.dispose(_cursorBitmapData);
 		FlxG.signals.postGameStart.remove(onGameStart);
+
+		velocity = FlxDestroyUtil.put(velocity);
+		swipeThreshold = FlxDestroyUtil.put(swipeThreshold);
+
+		#if FLX_POINTER_INPUT
+		flickManager.destroy();
+		#end
 	}
 
 	/**
@@ -514,6 +571,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	 */
 	function update():Void
 	{
+		calculateVelocity();
 		_prevX = x;
 		_prevY = y;
 		_prevViewX = viewX;
@@ -545,6 +603,38 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 			wheel = 0;
 		}
 		_wheelUsed = false;
+
+		if (justPressed)
+		{
+			_startX = viewX;
+			_startY = viewY;
+		}
+
+		#if FLX_POINTER_INPUT
+		if (justReleased)
+		{
+			flickManager.initFlick(velocity);
+		}
+
+		if (pressed)
+		{
+			flickManager.destroy();
+		}
+
+		flickManager.update(FlxG.elapsed);
+		#end
+	}
+
+	/**
+	 * Calculates this mouse's velocity.
+	 */
+	function calculateVelocity():Void
+	{
+		if (!pressed)
+			return;
+
+		velocity.x = deltaViewX;
+		velocity.y = deltaViewY;
 	}
 
 	/**
@@ -608,6 +698,54 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		_middleButton.onUp();
 	}
 	#end
+
+	@:noCompletion
+	function get_justMovedUp():Bool
+	{
+		var swiped:Bool = _swipeDeltaY < -swipeThreshold.y;
+		if (swiped)
+			_startY = viewY;
+		return swiped;
+	}
+
+	@:noCompletion
+	function get_justMovedDown():Bool
+	{
+		var swiped:Bool = _swipeDeltaY > swipeThreshold.y;
+		if (swiped)
+			_startY = viewY;
+		return swiped;
+	}
+
+	@:noCompletion
+	function get_justMovedLeft():Bool
+	{
+		var swiped:Bool = _swipeDeltaX < -swipeThreshold.x;
+		if (swiped)
+			_startX = viewX;
+		return swiped;
+	}
+
+	@:noCompletion
+	function get_justMovedRight():Bool
+	{
+		var swiped:Bool = _swipeDeltaX > swipeThreshold.x;
+		if (swiped)
+			_startX = viewX;
+		return swiped;
+	}
+
+	@:noCompletion
+	inline function get__swipeDeltaX():Float
+		return viewX - _startX;
+
+	@:noCompletion
+	inline function get__swipeDeltaY():Float
+		return viewY - _startY;
+
+	@:noCompletion
+	inline function get_ticksDeltaSincePress():Float
+		return FlxG.game.ticks - justPressedTimeInTicks;
 
 	inline function get_justMoved():Bool
 		return _prevX != x || _prevY != y;

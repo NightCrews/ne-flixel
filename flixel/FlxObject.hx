@@ -92,6 +92,62 @@ class FlxObject extends FlxBasic
 	 * @since 5.6.0
 	 */
 	public static var defaultMoves:Bool = true;
+	/**
+	 * Generic value for "up". Used by `facing`, `allowCollisions`, and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.UP` directly.
+	 */
+	@:deprecated("Use UP or FlxDirectionFlags.UP instead")
+	@:noCompletion
+	public static inline var UP = FlxDirectionFlags.UP;
+
+	/**
+	 * Generic value for "down". Used by `facing`, `allowCollisions`, and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.DOWN` directly.
+	 */
+	@:deprecated("Use DOWN or FlxDirectionFlags.DOWN instead")
+	@:noCompletion
+	public static inline var DOWN = FlxDirectionFlags.DOWN;
+
+	/**
+	 * Special-case constant meaning no collisions, used mainly by `allowCollisions` and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.NONE` directly.
+	 */
+	@:deprecated("Use NONE or FlxDirectionFlags.NONE instead")
+	@:noCompletion
+	public static inline var NONE = FlxDirectionFlags.NONE;
+
+	/**
+	 * Special-case constant meaning up, used mainly by `allowCollisions` and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.CEILING` directly.
+	 */
+	@:deprecated("Use CEILING or FlxDirectionFlags.CEILING instead")
+	@:noCompletion
+	public static inline var CEILING = FlxDirectionFlags.CEILING;
+
+	/**
+	 * Special-case constant meaning down, used mainly by `allowCollisions` and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.FLOOR` directly.
+	 */
+	@:deprecated("Use FLOOR or FlxDirectionFlags.FLOOR instead")
+	@:noCompletion
+	public static inline var FLOOR = FlxDirectionFlags.FLOOR;
+
+	/**
+	 * Special-case constant meaning only the left and right sides, used mainly by `allowCollisions` and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.WALL` directly.
+	 */
+	@:deprecated("Use WALL or FlxDirectionFlags.WALL instead")
+	@:noCompletion
+	public static inline var WALL = FlxDirectionFlags.WALL;
+
+	/**
+	 * Special-case constant meaning any direction, used mainly by `allowCollisions` and `touching`.
+	 * Note: This exists for backwards compatibility, prefer using `FlxDirectionFlags.ANY` directly.
+	 */
+	@:deprecated("Use ANY or FlxDirectionFlags.ANY instead")
+	@:noCompletion
+	public static inline var ANY = FlxDirectionFlags.ANY;
+
 	
 	static function allowCollisionDrag(type:CollisionDragType, object1:FlxObject, object2:FlxObject):Bool
 	{
@@ -709,6 +765,15 @@ class FlxObject extends FlxBasic
 	 * @since 4.11.0
 	 */
 	public var collisionXDrag:CollisionDragType = IMMOVABLE;
+
+	// CNE compatibility alias (note the original misspelling).
+	public var collisonXDrag(get, set):Bool;
+	function get_collisonXDrag():Bool return collisionXDrag == IMMOVABLE;
+	function set_collisonXDrag(value:Bool):Bool
+	{
+		collisionXDrag = value ? IMMOVABLE : NEVER;
+		return value;
+	}
 
 	/**
 	 * Whether this sprite is dragged along with the vertical movement of objects it collides with

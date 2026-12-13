@@ -304,7 +304,12 @@ class FlxGraphic implements IFlxDestroyable
 	 * Whether this `FlxGraphic` should be destroyed when `useCount` becomes zero (defaults to `true`).
 	 * Has no effect when `persist` is `true`.
 	 */
-	public var destroyOnNoUse(default, set):Bool = true;
+	/**
+	 * The default value of destroyOnNoUse for new FlxGraphics.
+	 */
+	public static var defaultDestroyOnNoUse:Bool = true;
+
+	public var destroyOnNoUse(default, set):Bool = defaultDestroyOnNoUse;
 
 	/**
 	 * Whether the `BitmapData` of this graphic object has been dumped or not.
@@ -335,6 +340,11 @@ class FlxGraphic implements IFlxDestroyable
 	 * GLSL shader for this graphic. Only used if utilizing sprites do not define a shader
 	 * Avoid changing it frequently as this is a costly operation.
 	 */
+	/**
+	 * The default shader used for new FlxGraphics.
+	 */
+	public static var defaultShader:Null<FlxShader> = new FlxShader();
+
 	public var shader(default, null):FlxShader;
 
 	/**
@@ -417,7 +427,7 @@ class FlxGraphic implements IFlxDestroyable
 		frameCollectionTypes = new Array<FlxFrameCollectionType>();
 		this.bitmap = bitmap;
 
-		shader = new FlxShader();
+		shader = (defaultShader != null) ? defaultShader : new FlxShader();
 	}
 
 	/**

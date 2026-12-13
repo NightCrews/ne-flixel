@@ -7,6 +7,8 @@ import flixel.math.FlxMatrix;
 import flixel.system.FlxAssets.FlxShader;
 import openfl.Vector;
 import openfl.display.ShaderParameter;
+import openfl.display3D.Context3DCompareMode;
+import openfl.display3D.Context3DWrapMode;
 import openfl.geom.ColorTransform;
 
 class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
@@ -122,6 +124,7 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 		final shader = shader != null ? shader : graphics.shader;
 		shader.bitmap.input = graphics.bitmap;
 		shader.bitmap.filter = (camera.antialiasing || antialiasing) ? LINEAR : NEAREST;
+		shader.bitmap.wrap = wrapMode != null ? wrapMode : Context3DWrapMode.CLAMP;
 		shader.alpha.value = alphas;
 
 		if (colored || hasColorOffsets)
@@ -134,6 +137,7 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 		setParameterValue(shader.hasColorTransform, colored || hasColorOffsets);
 
 		camera.canvas.graphics.overrideBlendMode(blend);
+		camera.canvas.graphics.overrideDepthTest(depthCompareMode != null && depthCompareMode != Context3DCompareMode.ALWAYS, depthCompareMode != null ? depthCompareMode : Context3DCompareMode.ALWAYS);
 		camera.canvas.graphics.beginShaderFill(shader);
 		camera.canvas.graphics.drawQuads(rects, null, transforms);
 		super.render(camera);

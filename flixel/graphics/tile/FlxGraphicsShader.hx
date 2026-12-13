@@ -32,6 +32,7 @@ class FlxGraphicsShader extends GraphicsShader
 	@:glFragmentHeader("
 		uniform bool hasTransform;  // TODO: Is this still needed? Apparently, yes!
 		uniform bool hasColorTransform;
+		uniform vec4 _camSize;
 		vec4 flixel_texture2D(sampler2D bitmap, vec2 coord)
 		{
 			vec4 color = texture2D(bitmap, coord);
@@ -55,6 +56,15 @@ class FlxGraphicsShader extends GraphicsShader
 			
 			return color * openfl_Alphav;
 		}
+		vec2 ogToCam(vec2 pos) {
+			vec4 size = _camSize / openfl_TextureSize.xyxy;
+			return (pos - size.xy) / size.zw;
+		}
+		vec2 camToOg(vec2 pos) {
+			vec4 size = _camSize / openfl_TextureSize.xyxy;
+			return size.xy + pos * size.zw;
+		}
+		#define textureCam(bitmap, pos) flixel_texture2D(bitmap, camToOg(pos))
 	", true)
 	@:glFragmentBody("
 		gl_FragColor = flixel_texture2D(bitmap, openfl_TextureCoordv);
@@ -285,8 +295,8 @@ class FlxGraphicsShader extends GraphicsShader
 		}
 	}
 
-	/* public function setCamSize(x:Float, y:Float, width:Float, height:Float)
+	public function setCamSize(x:Float, y:Float, width:Float, height:Float):Void
 	{
 		data._camSize.value = [x, y, width, height];
-	} */
+	}
 }

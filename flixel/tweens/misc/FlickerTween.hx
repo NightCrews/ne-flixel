@@ -3,6 +3,7 @@ package flixel.tweens.misc;
 import flixel.FlxBasic;
 import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
+import flixel.util.typeLimit.OneOfTwo;
 
 /**
  * Special tween options for flicker tweens
@@ -160,7 +161,7 @@ class FlickerTween extends FlxTween
 		basic.visible = endVisibility;
 	}
 	
-	override function isTweenOf(object:Dynamic, ?field:String):Bool
+	override function isTweenOf(object:Dynamic, ?field:OneOfTwo<String, Int>):Bool
 	{
 		return basic == object && (field == null || field == "visible" || field == "flicker");
 	}

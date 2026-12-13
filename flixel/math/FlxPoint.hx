@@ -605,6 +605,12 @@ import openfl.geom.Point;
 		return p;
 	}
 
+	// CNE compatibility.
+	public inline function addFromFlash(p:Point):FlxPoint
+	{
+		return add(p.x, p.y);
+	}
+
 	/**
 	 * Helper function, just decreases the values of the specified Flash point by the values of this point.
 	 *
@@ -842,6 +848,12 @@ import openfl.geom.Point;
 		var dp = dotProductWeak(p);
 		p.putWeak();
 		return dp;
+	}
+
+	// CNE compatibility.
+	public inline function dotProductXY(x:Float, y:Float):Float
+	{
+		return this.x * x + this.y * y;
 	}
 
 	/**

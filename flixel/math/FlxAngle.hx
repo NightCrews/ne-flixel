@@ -149,6 +149,51 @@ class FlxAngle
 	 * @param	AsDegrees	If you need the value in degrees instead of radians, set to true
 	 * @return	The angle (in radians unless asDegrees is true)
 	 */
+	/**
+	 * Find the angle (in degrees) between two points.
+	 */
+	public static function angleBetweenPoints(PointA:FlxPoint, PointB:FlxPoint, AsDegrees:Bool = false):Float
+	{
+		var dx:Float = PointB.x - PointA.x;
+		var dy:Float = PointB.y - PointA.y;
+
+		PointA.putWeak();
+		PointB.putWeak();
+
+		return angleFromOrigin(dx, dy, AsDegrees);
+	}
+
+	/**
+	 * Get the angle of the given facing.
+	 */
+	public static function angleFromFacing(Facing:FlxDirectionFlags, AsDegrees:Bool = false):Float
+	{
+		var degrees = Facing.degrees;
+		return AsDegrees ? degrees : asRadians(degrees);
+	}
+
+	@:deprecated("FlxAngle.getCartesianCoords is deprecated, use FlxVector.setPolarDegrees")
+	public static function getCartesianCoords(Radius:Float, Angle:Float, ?point:FlxPoint):FlxPoint
+	{
+		var p = point;
+		if (p == null) p = FlxPoint.get();
+
+		p.x = Radius * Math.cos(Angle * TO_RAD);
+		p.y = Radius * Math.sin(Angle * TO_RAD);
+		return p;
+	}
+
+	@:deprecated("FlxAngle.getPolarCoords is deprecated, use FlxVector.setPolarDegrees")
+	public static function getPolarCoords(X:Float, Y:Float, ?point:FlxPoint):FlxPoint
+	{
+		var p = point;
+		if (p == null) p = FlxPoint.get();
+
+		p.x = Math.sqrt((X * X) + (Y * Y));
+		p.y = degreesFromOrigin(X, Y);
+		return p;
+	}
+
 	public static function angleBetween(SpriteA:FlxSprite, SpriteB:FlxSprite, AsDegrees:Bool = false):Float
 	{
 		var dx:Float = (SpriteB.x + SpriteB.origin.x) - (SpriteA.x + SpriteA.origin.x);

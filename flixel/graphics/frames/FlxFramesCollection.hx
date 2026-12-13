@@ -37,7 +37,7 @@ class FlxFramesCollection implements IFlxDestroyable
 	/**
 	 * Hash of frames, by name, for this frame collection.
 	 */
-	var framesByName(default, null):Map<String, FlxFrame>;
+	public var framesByName(default, null):Map<String, FlxFrame>;
 
 	/**
 	 * Graphic object this frames belongs to.

@@ -21,6 +21,7 @@ import flixel.tweens.motion.QuadPath;
 import flixel.util.FlxArrayUtil;
 import flixel.util.FlxColor;
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
+import flixel.util.typeLimit.OneOfTwo;
 import flixel.math.FlxPoint;
 
 /** @since 4.5.0 **/
@@ -175,6 +176,16 @@ enum abstract FlxTweenType(Int) from Int to Int
  */
 class FlxTween implements IFlxDestroyable
 {
+	// CNE compatibility: deprecated aliases, use FlxTweenType instead.
+	@:deprecated("Use FlxTweenType.PERSIST instead")
+	public static var PERSIST = FlxTweenType.PERSIST;
+	@:deprecated("Use FlxTweenType.LOOPING instead")
+	public static var LOOPING = FlxTweenType.LOOPING;
+	@:deprecated("Use FlxTweenType.PINGPONG instead")
+	public static var PINGPONG = FlxTweenType.PINGPONG;
+	@:deprecated("Use FlxTweenType.ONESHOT instead")
+	public static var ONESHOT = FlxTweenType.ONESHOT;
+
 	/**
 	 * The global tweening manager that handles global tweens
 	 * @since 4.2.0
@@ -825,7 +836,75 @@ class FlxTween implements IFlxDestroyable
 	 * 
 	 * @since 4.9.0
 	 */
-	function isTweenOf(Object:Dynamic, ?Field:String):Bool
+	/**
+	 * Parses a string into an array of OneOfTwo<String, Int>
+	 *
+	 * Example:
+	 * "health.shield.amount" -> ["health", "shield", "amount"]
+	 * "health[0].shield.amount" -> ["health", 0, "shield", "amount"]
+	 * "health.shield[0].amount" -> ["health", "shield", 0, "amount"]
+	 * "" -> [""]
+	 * "hello..world" -> ["hello", "", "world"]
+	 * "hello.[5]" -> ["hello", "", 5]
+	 * "hello[5]" -> ["hello", 5]
+	 * "hello." -> ["hello", ""]
+	 *
+	 * @param input The string to parse
+	 * @return An array of OneOfTwo<String, Int>
+	**/
+	public static function parseFieldString(input:String):Array<OneOfTwo<String, Int>>
+	{
+		var result:Array<OneOfTwo<String, Int>> = [];
+		var start = 0;
+		var inBracket = false;
+		var lastWasDot = false;
+		var len = input.length;
+
+		for (i in 0...len)
+		{
+			var c = StringTools.unsafeCodeAt(input, i);
+
+			switch (c)
+			{
+				case ".".code:
+					if (!inBracket && (i > start || lastWasDot))
+					{
+						result.push(input.substr(start, i - start));
+					}
+					start = i + 1;
+					lastWasDot = true;
+				case '['.code if (!inBracket):
+					if (i > start)
+					{
+						result.push(input.substr(start, i - start));
+					}
+					else if (lastWasDot)
+						result.push("");
+					start = i + 1;
+					inBracket = true;
+					lastWasDot = false;
+				case ']'.code if (inBracket):
+					if (i > start)
+					{
+						result.push(Std.parseInt(input.substr(start, i - start)));
+					}
+					start = i + 1;
+					inBracket = false;
+			}
+		}
+
+		if (start < len || lastWasDot)
+		{
+			var current = input.substr(start);
+			result.push(inBracket ? Std.parseInt(current) : current);
+		}
+
+		if (result.length == 0)
+			result.push("");
+
+		return result;
+	}
+	function isTweenOf(Object:Dynamic, ?Field:OneOfTwo<String, Int>):Bool
 	{
 		return false;
 	}

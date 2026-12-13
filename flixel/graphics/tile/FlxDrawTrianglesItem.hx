@@ -11,6 +11,8 @@ import flixel.util.FlxColor;
 import openfl.display.Graphics;
 import openfl.display.ShaderParameter;
 import openfl.display.TriangleCulling;
+import openfl.display3D.Context3DCompareMode;
+import openfl.display3D.Context3DWrapMode;
 import openfl.geom.ColorTransform;
 
 typedef DrawData<T> = openfl.Vector<T>;
@@ -62,7 +64,7 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		var shader = shader != null ? shader : graphics.shader;
 		shader.bitmap.input = graphics.bitmap;
 		shader.bitmap.filter = (camera.antialiasing || antialiasing) ? LINEAR : NEAREST;
-		shader.bitmap.wrap = REPEAT; // in order to prevent breaking tiling behaviour in classes that use drawTriangles
+		shader.bitmap.wrap = wrapMode != null ? wrapMode : Context3DWrapMode.CLAMP;
 		shader.alpha.value = alphas;
 
 		if (colored || hasColorOffsets)
@@ -80,6 +82,7 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		setParameterValue(shader.hasColorTransform, colored || hasColorOffsets);
 
 		camera.canvas.graphics.overrideBlendMode(blend);
+		camera.canvas.graphics.overrideDepthTest(depthCompareMode != null && depthCompareMode != Context3DCompareMode.ALWAYS, depthCompareMode != null ? depthCompareMode : Context3DCompareMode.ALWAYS);
 
 		camera.canvas.graphics.beginShaderFill(shader);
 		#else

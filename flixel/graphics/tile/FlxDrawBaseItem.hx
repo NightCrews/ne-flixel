@@ -4,6 +4,8 @@ import flixel.FlxCamera;
 import flixel.graphics.frames.FlxFrame;
 import flixel.math.FlxMatrix;
 import openfl.display.BlendMode;
+import openfl.display3D.Context3DCompareMode;
+import openfl.display3D.Context3DWrapMode;
 import openfl.geom.ColorTransform;
 
 /**
@@ -31,6 +33,16 @@ class FlxDrawBaseItem<T>
 	public var hasColorOffsets:Bool = false;
 	public var blending:Int = 0;
 	public var blend:BlendMode;
+
+	/**
+	 * The wrap mode used when binding this item's graphic as a texture.
+	 */
+	public var wrapMode:Context3DWrapMode = CLAMP;
+
+	/**
+	 * The depth test comparison mode used when rendering this item.
+	 */
+	public var depthCompareMode:Context3DCompareMode = ALWAYS;
 
 	public var type:FlxDrawItemType;
 

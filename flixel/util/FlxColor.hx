@@ -589,6 +589,70 @@ abstract FlxColor(Int) from Int from UInt to Int to UInt
 		#end
 	}
 
+	// CNE compatibility: fast (unchecked) channel accessors.
+	public var redFast(get, set):Int;
+	public var blueFast(get, set):Int;
+	public var greenFast(get, set):Int;
+	public var alphaFast(get, set):Int;
+
+	public static inline function fromRGBFast(Red:Int, Green:Int, Blue:Int, Alpha:Int = 255):FlxColor
+	{
+		var color = new FlxColor();
+		return color.setRGBFast(Red, Green, Blue, Alpha);
+	}
+
+	public static inline function fromRGBUnsafe(Red:Int, Green:Int, Blue:Int, Alpha:Int = 255):FlxColor
+	{
+		var color = new FlxColor();
+		return color.setRGBUnsafe(Red, Green, Blue, Alpha);
+	}
+
+	public static inline function divide(lhs:FlxColor, rhs:FlxColor):FlxColor
+	{
+		return FlxColor.fromRGBFloat(lhs.redFloat / rhs.redFloat, lhs.greenFloat / rhs.greenFloat, lhs.blueFloat / rhs.blueFloat);
+	}
+
+	public inline function setRGBFast(Red:Int, Green:Int, Blue:Int, Alpha:Int = 255):FlxColor
+	{
+		this = (Red & 0xFF) << 16 | (Green & 0xFF) << 8 | (Blue & 0xFF) | (Alpha & 0xFF) << 24;
+		return this;
+	}
+
+	public inline function setRGBUnsafe(Red:Int, Green:Int, Blue:Int, Alpha:Int = 255):FlxColor
+	{
+		this = (Red) << 16 | (Green) << 8 | (Blue) | (Alpha) << 24;
+		return this;
+	}
+
+	inline function get_redFast():Int return (getThis() >> 16) & 0xFF;
+	inline function get_greenFast():Int return (getThis() >> 8) & 0xFF;
+	inline function get_blueFast():Int return getThis() & 0xFF;
+	inline function get_alphaFast():Int return (getThis() >> 24) & 0xFF;
+
+	inline function set_redFast(Value:Int):Int
+	{
+		this = (this & 0xFF00FFFF) | ((Value & 0xFF)) << 16;
+		return Value;
+	}
+
+	inline function set_greenFast(Value:Int):Int
+	{
+		this = (this & 0xFFFF00FF) | ((Value & 0xFF) << 8);
+		return Value;
+	}
+
+	inline function set_blueFast(Value:Int):Int
+	{
+		this = (this & 0xFFFFFF00) | ((Value & 0xFF));
+		return Value;
+	}
+
+	inline function set_alphaFast(Value:Int):Int
+	{
+		this = (this & 0xFF000000) | ((Value & 0xFF) << 24);
+		return Value;
+	}
+
 	inline function get_red():Int
 	{
 		return (getThis() >> 16) & 0xff;

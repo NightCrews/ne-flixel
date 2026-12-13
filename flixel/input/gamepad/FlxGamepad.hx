@@ -18,6 +18,7 @@ import flixel.input.gamepad.mappings.SwitchProMapping;
 import flixel.input.gamepad.mappings.SwitchJoyconLeftMapping;
 import flixel.input.gamepad.mappings.SwitchJoyconRightMapping;
 import flixel.input.gamepad.mappings.XInputMapping;
+import flixel.util.FlxColor;
 import flixel.math.FlxPoint;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxStringUtil;
@@ -898,6 +899,22 @@ class FlxGamepad implements IFlxDestroyable
 	public function getMappedInput(id:FlxGamepadInputID):FlxGamepadMappedInput
 	{
 		return mapping.getMappedInput(id);
+	}
+
+	public function rumble(lowFrequency:Float, highFrequency:Float, duration:Int):Void
+	{
+		#if FLX_GAMEINPUT_API
+		if (_device != null)
+			_device.rumble(lowFrequency, highFrequency, duration);
+		#end
+	}
+
+	public function setLED(color:FlxColor):Void
+	{
+		#if FLX_GAMEINPUT_API
+		if (_device != null)
+			_device.setLED(color.red, color.green, color.blue);
+		#end
 	}
 
 	public function toString():String

@@ -21,6 +21,7 @@ import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxDirectionFlags;
 import openfl.display.BitmapData;
 import openfl.display.BlendMode;
+import openfl.display3D.Context3DWrapMode;
 import openfl.geom.ColorTransform;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
@@ -310,6 +311,11 @@ class FlxSprite extends FlxObject implements IFlxDestroyable
 	var _lastClipRect = FlxRect.get(Math.NaN);
 
 	/**
+	 * How the graphic behaves when the coordinates bypass the edge of the image.
+	 */
+	public var wrapMode:Context3DWrapMode;
+
+	/**
 	 * Clipping rectangle for this sprite.
 	 * Changing the rect's properties directly doesn't have any effect,
 	 * reassign the property to update it (`sprite.rawClipRect = sprite.rawClipRect;`).
@@ -333,6 +339,11 @@ class FlxSprite extends FlxObject implements IFlxDestroyable
 	 * Whether the shader should be enabled.
 	 */
 	public var shaderEnabledSprite:Bool = true;
+
+	// CNE compatibility: same flag under the name CNE mods use.
+	public var shaderEnabled(get, set):Bool;
+	inline function get_shaderEnabled():Bool return shaderEnabledSprite;
+	inline function set_shaderEnabled(v:Bool):Bool return shaderEnabledSprite = v;
 
 	/**
 	 * Layer to draw on
@@ -965,7 +976,7 @@ class FlxSprite extends FlxObject implements IFlxDestroyable
 			_point.floor();
 
 		_point.copyTo(_flashPoint);
-		camera.copyPixels(_frame, framePixels, _flashRect, _flashPoint, colorTransform, blend, antialiasing);
+		camera.copyPixels(_frame, framePixels, _flashRect, _flashPoint, colorTransform, blend, antialiasing, null, wrapMode);
 	}
 
 	@:noCompletion
@@ -1014,9 +1025,9 @@ class FlxSprite extends FlxObject implements IFlxDestroyable
 		doAdditionalMatrixStuff(matrix, camera);
 
 		if (layer != null)
-			layer.drawPixels(this, camera, _frame, framePixels, matrix, colorTransform, blend, antialiasing, shaderEnabledSprite ? shader : null);
+			layer.drawPixels(this, camera, _frame, framePixels, matrix, colorTransform, blend, antialiasing, shaderEnabledSprite ? shader : null, wrapMode);
 		else
-			camera.drawPixels(_frame, framePixels, matrix, colorTransform, blend, antialiasing, shaderEnabledSprite ? shader : null);
+			camera.drawPixels(_frame, framePixels, matrix, colorTransform, blend, antialiasing, shaderEnabledSprite ? shader : null, wrapMode);
 	}
 
 	/**

@@ -415,7 +415,7 @@ class FlxSound extends FlxBasic
 	var _channel(get, null):SoundChannel;
 	function get__channel():SoundChannel {
 		if (_channel == null) @:privateAccess {
-			_channel = new SoundChannel(source, null);
+			_channel = new SoundChannel(_sound, null);
 			_channel.__audioSource = source;
 		}
 		return _channel;

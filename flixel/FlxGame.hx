@@ -954,7 +954,7 @@ class FlxGame extends Sprite
 	dynamic function getTimer():Int
 	{
 		// expensive, only call if necessary
-		return Lib.getTimer();
+		return Std.int(Lib.getTimer());
 	}
 }
 

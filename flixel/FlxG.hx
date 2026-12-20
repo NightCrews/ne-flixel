@@ -389,6 +389,13 @@ class FlxG
 	}
 
 	/**
+	 * Whether the next state should be constructed before the current one is destroyed.
+	 * Disabled by default: constructing the next state first lets the previous
+	 * state's destroy clear graphics that the new state already loaded.
+	**/
+	public static var constructStateBeforeSwitch:Bool = false;
+
+	/**
 	 * Attempts to switch from the current game state to `nextState`.
 	 * The state switch is successful if `switchTo()` of the current `state` returns `true`.
 	 * @param   nextState  A constructor for the initial state, ex: `PlayState.new` or `()->new PlayState()`.
@@ -398,13 +405,41 @@ class FlxG
 	public static inline function switchState(nextState:NextState):Void
 	{
 		final stateOnCall = FlxG.state;
-		state.startOutro(function()
+
+		var useSwitchTo = nextState.isInstance();
+		if (!useSwitchTo && constructStateBeforeSwitch)
 		{
-			if (FlxG.state == stateOnCall)
-				game._nextState = nextState;
-			else
-				FlxG.log.warn("`onOutroComplete` was called after the state was switched. This will be ignored");
-		});
+			nextState = nextState.createInstance();
+			useSwitchTo = true;
+		}
+
+		if (!useSwitchTo || canSwitchTo(cast nextState))
+		{
+			state.startOutro(function()
+			{
+				if (FlxG.state == stateOnCall)
+					game._nextState = nextState;
+				else
+					FlxG.log.warn("`onOutroComplete` was called after the state was switched. This will be ignored");
+			});
+		}
+	}
+
+	/**
+	 * Calls state.switchTo(nextState) without a deprecation warning.
+	 * This will be removed in Flixel 6.0.0
+	 * @since 5.6.0
+	 */
+	@:noCompletion
+	@:haxe.warning("-WDeprecated")
+	static function canSwitchTo(nextState:FlxState)
+	{
+		#if (haxe < version("4.3.0"))
+		// Use reflection because @:haxe.warning("-WDeprecated") doesn't work until haxe 4.3
+		return Reflect.callMethod(state, Reflect.field(state, 'switchTo'), [nextState]);
+		#else
+		return state.switchTo(nextState);
+		#end
 	}
 
 	/**

@@ -441,25 +441,55 @@ class FlxGraphic implements IFlxDestroyable
 	}
 	
 	/**
-	 * Dumps bits of `BitmapData` to decrease memory usage, but you can't read/write pixels on it anymore
-	 * (but you can call `onContext()` (or `undump()`) method which will restore it again).
+	 * Dumps the CPU-side pixels of this graphic's `BitmapData` to decrease memory usage.
+	 * The GPU texture is kept, so the graphic can still be rendered, but its pixels can no
+	 * longer be read or written. Call `undump()` (or `onContext()`) to restore them from the
+	 * original asset.
 	 */
 	public function dump():Void
 	{
-		#if (lime_legacy && !flash)
-		if (FlxG.renderTile && canBeRefreshed)
+		if (!FlxG.renderTile || !canBeRefreshed || bitmap == null || isDumped)
 		{
-			bitmap.dumpBits();
-			isDumped = true;
+			return;
 		}
-		#end
+
+		var context = FlxG.stage != null ? FlxG.stage.context3D : null;
+		if (context == null)
+		{
+			return;
+		}
+
+		// Make sure the pixels live on the GPU before dropping the CPU copy,
+		// otherwise there would be nothing left to render.
+		@:privateAccess
+		{
+			if (bitmap.__texture == null)
+			{
+				bitmap.getTexture(context);
+			}
+
+			if (bitmap.__texture == null)
+			{
+				return;
+			}
+
+			bitmap.disposeImage();
+			bitmap.image = null;
+		}
+
+		isDumped = true;
 	}
-	
+
 	@:deprecated("`undump` is deprecated, use `refresh`")
 	public function undump():Void
 	{
-		refresh();
+		if (!isDumped)
+		{
+			return;
+		}
+
 		isDumped = false;
+		refresh();
 	}
 
 	/**
@@ -468,11 +498,12 @@ class FlxGraphic implements IFlxDestroyable
 	 */
 	public function onContext():Void
 	{
-		// no need to restore tilesheet if it hasn't been dumped
+		// The old texture belongs to the previous context, so the pixels have to
+		// be restored before they can be uploaded again. Do not dump again right
+		// away - the next `dumpCache()` call will do that.
 		if (isDumped)
 		{
-			undump(); // restore everything
-			dump(); // and dump BitmapData again
+			undump();
 		}
 	}
 	
@@ -612,6 +643,12 @@ class FlxGraphic implements IFlxDestroyable
 	
 	public function incrementUseCount(value:Int = 1)
 	{
+		// A dumped graphic has no CPU pixels left, restore them before reuse.
+		if (isDumped)
+		{
+			undump();
+		}
+
 		useCount += value;
 	}
 	

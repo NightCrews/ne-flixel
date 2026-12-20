@@ -279,6 +279,12 @@ class FlxSoundData implements IFlxDestroyable
 	public var useCount(default, null):Int = 0;
 
 	/**
+	 * How many cache cleanups this object has been unused for.
+	 * Used to evict persisted sounds after a while.
+	 */
+	public var unusedAge:Int = 0;
+
+	/**
 	 * Whether or not is it about to be destroyed in the next clearing cycle.
 	 */
 	#if FLX_SOUND_SYSTEM
@@ -385,7 +391,11 @@ class FlxSoundData implements IFlxDestroyable
 	function checkUseCount()
 	{
 		#if FLX_SOUND_SYSTEM
-		if (useCount <= 0 && destroyOnNoUse && !persist) destroy();
+		// Streamed sound data (decoder-based, e.g. songs) is not shared with OpenFL Sound
+		// objects, so it can be released as soon as nothing uses it anymore. Otherwise the
+		// decoder and its file handle would stay alive for the whole session.
+		var streamed = _buffer != null && _buffer.data == null && _buffer.decoder != null;
+		if (useCount <= 0 && !persist && (destroyOnNoUse || streamed)) destroy();
 		#end
 	}
 

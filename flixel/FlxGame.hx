@@ -694,9 +694,9 @@ class FlxGame extends Sprite
 		#end
 
 		/* // we remove the destroyable attribute from the cache, and remove all bitmaps that are unused.
-		FlxG.bitmap.clearCache();
+		FlxG.bitmap.clearCache(); */
 
-		_state.createPost(); */
+		_state.createPost();
 		FlxG.signals.postStateSwitch.dispatch();
 	}
 

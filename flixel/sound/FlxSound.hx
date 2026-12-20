@@ -529,6 +529,18 @@ class FlxSound extends FlxBasic
 		kill();
 
 		if (group != null) group.remove(this);
+
+		// The lazily created SoundChannel registers itself in SoundMixer and is never
+		// unregistered otherwise, which keeps its AudioSource (and decoded audio buffer)
+		// alive for the whole session. Access the backing field directly to avoid
+		// creating a channel just to destroy it.
+		var channel:SoundChannel = Reflect.field(this, "_channel");
+		if (channel != null)
+		{
+			channel.stop();
+			Reflect.setField(this, "_channel", null);
+		}
+
 		source.dispose();
 
 		_point = FlxDestroyUtil.put(_point);
@@ -779,6 +791,15 @@ class FlxSound extends FlxBasic
 
 		if (this.data != data)
 		{
+			// Release the previous sound data first. Overwriting `this.data` without
+			// decrementing its use count leaked the old buffer for the whole session
+			// (for example whenever FlxG.sound.music switched to another song).
+			if (this.data != null)
+			{
+				this.data.decrementUseCount();
+				this.data = null;
+			}
+
 			if (data != null && !data.isDestroyed)
 			{
 				this.data = data;

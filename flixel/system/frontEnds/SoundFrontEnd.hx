@@ -48,6 +48,12 @@ class SoundFrontEnd
 	public static var poolMaxSounds:Int = 16;
 
 	/**
+	 * How many cache cleanups an unused persisted sound is kept for before
+	 * being evicted. Lower values save more memory but reload sounds more often.
+	**/
+	public static var persistEvictAfter:Int = 3;
+
+	/**
 	 * A handy container for a background music object.
 	 */
 	public var music:FlxSound;
@@ -561,11 +567,100 @@ class SoundFrontEnd
 	 */
 	public function clearUnused():Void
 	{
+		if (_cache == null) return;
+
+		// Buffers that must stay alive: those still referenced by OpenFL Sound
+		// objects, or by sound data that is currently in use.
+		var retained:Array<AudioBuffer> = [];
+
+		#if lime
+		@:privateAccess {
+			var assetCache:openfl.utils.AssetCache = cast openfl.utils.Assets.cache;
+			if (assetCache != null && assetCache.sound != null)
+			{
+				for (sound in assetCache.sound)
+				{
+					if (sound != null && sound.__buffer != null && !retained.contains(sound.__buffer))
+						retained.push(sound.__buffer);
+				}
+			}
+		}
+		#end
+
+		for (obj in _cache)
+		{
+			if (obj != null && obj.useCount > 0 && obj.buffer != null && !retained.contains(obj.buffer))
+				retained.push(obj.buffer);
+		}
+
+		// Group entries that share the same AudioBuffer so a buffer is never
+		// disposed while another cached entry still points at it.
+		var groups:Array<Array<String>> = [];
+		var groupByBuffer:Map<AudioBuffer, Array<String>> = [];
+
 		for (key in _cache.keys())
 		{
 			var obj = _cache.get(key);
-			if (obj != null && obj.useCount <= 0 && !obj.persist && obj.destroyOnNoUse)
+			if (obj == null) continue;
+
+			var buffer = obj.buffer;
+			if (obj.useCount > 0 || (buffer != null && retained.contains(buffer)))
 			{
+				obj.unusedAge = 0;
+				continue;
+			}
+
+			if (buffer == null)
+			{
+				groups.push([key]);
+			}
+			else if (groupByBuffer.exists(buffer))
+			{
+				groupByBuffer.get(buffer).push(key);
+			}
+			else
+			{
+				var group = [key];
+				groupByBuffer.set(buffer, group);
+				groups.push(group);
+			}
+		}
+
+		for (group in groups)
+		{
+			var allPersist = true;
+			for (key in group)
+			{
+				var obj = _cache.get(key);
+				if (obj == null || !obj.persist)
+				{
+					allPersist = false;
+					break;
+				}
+			}
+
+			var canDestroy = true;
+			if (allPersist)
+			{
+				// Persisted SFX are kept for a few cleanups, then evicted so the
+				// cache doesn't grow forever. They are reloaded when needed.
+				for (key in group)
+				{
+					var obj = _cache.get(key);
+					if (obj != null) obj.unusedAge++;
+				}
+
+				var first = _cache.get(group[0]);
+				canDestroy = first != null && first.unusedAge >= persistEvictAfter;
+			}
+
+			if (!canDestroy) continue;
+
+			for (key in group)
+			{
+				var obj = _cache.get(key);
+				if (obj == null) continue;
+
 				Assets.cache.removeSound(key);
 				_cache.remove(key);
 				obj.destroy();

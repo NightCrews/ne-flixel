@@ -32,6 +32,7 @@ import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSpriteUtil;
 import openfl.Vector;
 import openfl.display.BlendMode;
+import openfl.display.OpenGLRenderer;
 import openfl.filters.BitmapFilter;
 
 using flixel.util.FlxColorTransformUtil;
@@ -681,6 +682,19 @@ class FlxCamera extends FlxBasic implements IFlxDestroyable
 	public function alterScreenPosition(spr:FlxObject, pos:FlxPoint):FlxPoint
 	{
 		return pos;
+	}
+
+	// Can't batch complex non-coherent blends, so this is needed to check if its should start a new batch everytime or not (CNE addition)
+	inline static function isCoherentBlendMode(blend:BlendMode):Bool
+	{
+		@:privateAccess
+		return switch (blend)
+		{
+			case DARKEN, DIFFERENCE, HARDLIGHT, OVERLAY, COLORDODGE, COLORBURN, SOFTLIGHT, EXCLUSION, HUE, SATURATION, COLOR, LUMINOSITY:
+				OpenGLRenderer.__coherentBlendsSupported;
+			default:
+				true;
+		}
 	}
 
 	@:noCompletion

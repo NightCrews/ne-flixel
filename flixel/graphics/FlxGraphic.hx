@@ -350,7 +350,7 @@ class FlxGraphic implements IFlxDestroyable
 	/**
 	 * Usage counter for this `FlxGraphic` object.
 	 */
-	public var useCount(default, null):Int = 0;
+	public var useCount(default, set):Int = 0;
 
 	/**
 	 * `FlxImageFrame` object for the whole bitmap.
@@ -641,6 +641,13 @@ class FlxGraphic implements IFlxDestroyable
 		return canBeRefreshed;
 	}
 	
+	inline function set_useCount(v:Int):Int
+	{
+		if (useCount > (useCount = v))
+			checkUseCount();
+		return v;
+	}
+
 	public function incrementUseCount(value:Int = 1)
 	{
 		// A dumped graphic has no CPU pixels left, restore them before reuse.
@@ -649,13 +656,13 @@ class FlxGraphic implements IFlxDestroyable
 			undump();
 		}
 
-		useCount += value;
+		@:bypassAccessor useCount += value;
 	}
-	
+
 	public function decrementUseCount(value:Int = 1)
 	{
-		useCount -= value;
-		
+		@:bypassAccessor useCount -= value;
+
 		checkUseCount();
 	}
 	

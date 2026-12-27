@@ -25,12 +25,9 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 	static var point:FlxPoint = FlxPoint.get();
 	static var rect:FlxRect = FlxRect.get();
 
-	#if !flash
-	public var shader:FlxShader;
-	var alphas:Array<Float>;
-	var colorMultipliers:Array<Float>;
-	var colorOffsets:Array<Float>;
-	#end
+	static final colorTransform:ColorTransform = new ColorTransform();
+
+	public var culling:TriangleCulling = TriangleCulling.NONE;
 
 	public var vertices:DrawData<Float> = new DrawData<Float>();
 	public var indices:DrawData<Int> = new DrawData<Int>();
@@ -89,7 +86,7 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		camera.canvas.graphics.beginBitmapFill(graphics.bitmap, null, true, (camera.antialiasing || antialiasing));
 		#end
 
-		camera.canvas.graphics.drawTriangles(vertices, indices, uvtData, TriangleCulling.NONE);
+		camera.canvas.graphics.drawTriangles(vertices, indices, uvtData, culling);
 		camera.canvas.graphics.endFill();
 
 		#if FLX_DEBUG
@@ -201,9 +198,11 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 
 			if (colored)
 			{
+				// Single-transform callers may pass no per-vertex colors; default to opaque white.
+				final colorsLength:Int = colors != null ? colors.length : 0;
 				for (i in 0...numberOfVertices)
 				{
-					this.colors[prevColorsLength + i] = colors[i];
+					this.colors[prevColorsLength + i] = i < colorsLength ? colors[i] : -1;
 				}
 
 				colorsPosition += numberOfVertices;
@@ -261,11 +260,94 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		#end
 	}
 
-	inline function setParameterValue(parameter:ShaderParameter<Bool>, value:Bool):Void
+	/**
+	 * CNE addition: like `addTriangles`, but with per-vertex colors combined
+	 * with per-index color transforms. Ported from CodenameEngine's flixel fork.
+	 */
+	public function addColoredTriangles(vertices:DrawData<Float>, indices:DrawData<Int>, uvtData:DrawData<Float>, ?colors:DrawData<Int>, ?position:FlxPoint,
+			?cameraBounds:FlxRect, ?transforms:Array<ColorTransform>):Void
 	{
-		if (parameter.value == null)
-			parameter.value = [];
-		parameter.value[0] = value;
+		if (position == null)
+			position = point.set();
+
+		if (cameraBounds == null)
+			cameraBounds = rect.set(0, 0, FlxG.width, FlxG.height);
+
+		final prevNumVertices:Int = numVertices;
+		final verticesLength:Int = (vertices.length >> 1) << 1;
+		final indicesLength:Int = Std.int(indices.length / 3) * 3;
+		final prevVerticesLength:Int = this.vertices.length;
+		final prevIndicesLength:Int = this.indices.length;
+		final prevUVTDataLength:Int = this.uvtData.length;
+
+		var tempX:Float, tempY:Float;
+		var i:Int = 0;
+		var currentVertexPosition:Int = prevVerticesLength;
+
+		while (i < verticesLength)
+		{
+			tempX = position.x + vertices[i];
+			tempY = position.y + vertices[i + 1];
+
+			this.vertices[currentVertexPosition++] = tempX;
+			this.vertices[currentVertexPosition++] = tempY;
+
+			if (i == 0)
+				bounds.set(tempX, tempY, 0, 0);
+			else
+				inflateBounds(bounds, tempX, tempY);
+
+			i += 2;
+		}
+
+		position.putWeak();
+
+		if (!cameraBounds.overlaps(bounds))
+		{
+			this.vertices.splice(this.vertices.length - verticesLength, verticesLength);
+			cameraBounds.putWeak();
+			return;
+		}
+
+		for (i in 0...uvtData.length)
+			this.uvtData[prevUVTDataLength + i] = uvtData[i];
+
+		final colorsLength:Int = colors != null ? colors.length : 0;
+
+		#if !flash
+		if (colorsLength == 0)
+			addColorTransforms(transforms, indicesLength);
+		#end
+
+		var idx:Int = 0;
+		while (idx < indicesLength)
+		{
+			final index:Int = indices[idx++];
+			this.indices[prevIndicesLength + idx - 1] = prevNumVertices + index;
+
+			#if !flash
+			if (index < colorsLength)
+			{
+				final color:FlxColor = colors[index];
+
+				@:privateAccess colorTransform.__copyFrom(transforms[index]);
+				colorTransform.redMultiplier *= color.redFloat;
+				colorTransform.greenMultiplier *= color.greenFloat;
+				colorTransform.blueMultiplier *= color.blueFloat;
+				colorTransform.alphaMultiplier *= color.alphaFloat;
+
+				addColorTransform(colorTransform);
+			}
+			else if (colorsLength != 0)
+			{
+				addColorTransform(transforms[index]);
+			}
+			#end
+		}
+
+		verticesPosition += verticesLength;
+		indicesPosition += indicesLength;
+		cameraBounds.putWeak();
 	}
 
 	public static inline function inflateBounds(bounds:FlxRect, x:Float, y:Float):FlxRect

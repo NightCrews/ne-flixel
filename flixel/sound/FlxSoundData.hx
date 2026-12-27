@@ -79,7 +79,15 @@ class FlxSoundData implements IFlxDestroyable
 		if (cache)
 		{
 			var soundData = FlxG.sound.getCache(key);
-			if (soundData != null) return soundData;
+			if (soundData != null)
+			{
+				@:privateAccess
+				var disposed = soundData.isDestroyed || (soundData.buffer != null && soundData.buffer.__isDisposed);
+				if (!disposed) return soundData;
+
+				// Stale cache entry pointing at a disposed buffer: drop it and reload below.
+				FlxG.sound.removeCache(key, false);
+			}
 		}
 		#end
 

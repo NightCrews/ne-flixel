@@ -428,29 +428,21 @@ class SoundFrontEnd
 			music = null;
 		}
 
-		// Effectively removing null sounds and removing destroyed sounds if it exceed max pool count.
-		var i = list.members.length, n = 0, sound:FlxSound;
+		// Destroy non-persistent sounds. FlxSound.destroy() removes itself from the
+		// list, so iterate backwards and tolerate shrinking.
+		var i = list.length;
 		while (i-- > 0)
 		{
-			sound = list.members[i];
+			if (i >= list.length) continue;
+			final sound = list.members[i];
 			if (sound == null)
 			{
-				FlxArrayUtil.swapAndPop(list.members, i);
+				list.remove(null, true);
+				continue;
 			}
-			else if (forceDestroy || !sound.persist)
-			{
-				if (n < poolMaxSounds) n++;
-				else FlxArrayUtil.swapAndPop(list.members, i);
+			if (forceDestroy || !sound.persist)
 				sound.destroy();
-			}
-			else
-			{
-				n++;
-			}
 		}
-
-		// bypass the null set accessor.
-		Reflect.setField(list.members, "length", n);
 	}
 
 	/**
@@ -569,10 +561,9 @@ class SoundFrontEnd
 	{
 		if (_cache == null) return;
 
-		// Buffers that must stay alive: those still referenced by OpenFL Sound
-		// objects, or by sound data that is currently in use.
+		// Collect every AudioBuffer still referenced outside the cache:
+		// OpenFL asset sounds and live FlxSound sources (incl. music).
 		var retained:Array<AudioBuffer> = [];
-
 		#if lime
 		@:privateAccess {
 			var assetCache:openfl.utils.AssetCache = cast openfl.utils.Assets.cache;
@@ -586,30 +577,27 @@ class SoundFrontEnd
 			}
 		}
 		#end
+		var consider = (s:FlxSound) -> {
+			if (s != null && s.exists && s.source != null && s.source.buffer != null && !retained.contains(s.source.buffer))
+				retained.push(s.source.buffer);
+		};
+		consider(music);
+		if (defaultMusicGroup != null) for (s in defaultMusicGroup.sounds) consider(s);
+		if (defaultSoundGroup != null) for (s in defaultSoundGroup.sounds) consider(s);
+		if (list != null) for (s in list.members) consider(s);
 
-		for (obj in _cache)
-		{
-			if (obj != null && obj.useCount > 0 && obj.buffer != null && !retained.contains(obj.buffer))
-				retained.push(obj.buffer);
-		}
-
-		// Group entries that share the same AudioBuffer so a buffer is never
-		// disposed while another cached entry still points at it.
+		// Group ALL cache entries by buffer. A group is destroyed only whole,
+		// and only when every entry sharing the buffer is unused: destroying
+		// one entry used to dispose a buffer a sibling entry still pointed at
+		// (the countdown-SFX silence bug).
 		var groups:Array<Array<String>> = [];
 		var groupByBuffer:Map<AudioBuffer, Array<String>> = [];
-
 		for (key in _cache.keys())
 		{
 			var obj = _cache.get(key);
 			if (obj == null) continue;
 
 			var buffer = obj.buffer;
-			if (obj.useCount > 0 || (buffer != null && retained.contains(buffer)))
-			{
-				obj.unusedAge = 0;
-				continue;
-			}
-
 			if (buffer == null)
 			{
 				groups.push([key]);
@@ -628,32 +616,28 @@ class SoundFrontEnd
 
 		for (group in groups)
 		{
-			var allPersist = true;
+			var first = _cache.get(group[0]);
+			if (first == null) continue;
+
+			// Persisted (short) SFX stay cached, as in CNE.
+			var buffer = first.buffer;
+			if (buffer != null && retained.contains(buffer)) continue;
+
+			var canDestroy = true;
 			for (key in group)
 			{
 				var obj = _cache.get(key);
-				if (obj == null || !obj.persist)
+				if (obj == null || obj.useCount > 0 || obj.persist || !obj.destroyOnNoUse)
 				{
-					allPersist = false;
-					break;
+					// Long non-persist sounds (songs) have destroyOnNoUse=false
+					// but must still be freed once unused; only persist blocks it.
+					if (obj == null || obj.useCount > 0 || obj.persist)
+					{
+						canDestroy = false;
+						break;
+					}
 				}
 			}
-
-			var canDestroy = true;
-			if (allPersist)
-			{
-				// Persisted SFX are kept for a few cleanups, then evicted so the
-				// cache doesn't grow forever. They are reloaded when needed.
-				for (key in group)
-				{
-					var obj = _cache.get(key);
-					if (obj != null) obj.unusedAge++;
-				}
-
-				var first = _cache.get(group[0]);
-				canDestroy = first != null && first.unusedAge >= persistEvictAfter;
-			}
-
 			if (!canDestroy) continue;
 
 			for (key in group)

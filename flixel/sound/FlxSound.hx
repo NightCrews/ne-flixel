@@ -529,6 +529,11 @@ class FlxSound extends FlxBasic
 		kill();
 
 		if (group != null) group.remove(this);
+		// play() stores sounds in FlxG.sound.list via recycle(); destroy() must
+		// remove them too, otherwise destroyed corpses accumulate and leak sources.
+		@:privateAccess
+		if (FlxG.sound != null && FlxG.sound.list != null)
+			FlxG.sound.list.remove(this, true);
 
 		// The lazily created SoundChannel registers itself in SoundMixer and is never
 		// unregistered otherwise, which keeps its AudioSource (and decoded audio buffer)
